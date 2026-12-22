@@ -35,6 +35,7 @@ select = ["E", "F", "I", "N", "UP"]
 [tool.maturin]
 module-name = "bernard_ledit._bernard_ledit"
 features = ["pyo3/extension-module"]
+auditwheel = "skip"
 include = [
     "bernard_ledit/**/*.pyi",
 ]

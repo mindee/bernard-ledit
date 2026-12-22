@@ -1,4 +1,4 @@
-name: Main and Dev
+name: Main
 
 on:
   push:
@@ -84,6 +84,16 @@ jobs:
     permissions:
       contents: write
 
+  # Register main.yml (the caller) as the TestPyPI and PyPI Trusted Publisher.
+  publish-pypi:
+    if: needs.tag.result == 'success'
+    name: Publish Python distributions to PyPI
+    uses: ./.github/workflows/_publish-pypi.yml
+    needs: tag
+    permissions:
+      contents: read
+      id-token: write
+
   # Creates the release as a draft, publish-release makes it public.
   draft-release:
     uses: ./.github/workflows/_draft-release-create.yml
@@ -99,7 +109,7 @@ jobs:
 
   publish-release:
     name: Upload the PIE archives and publish the release
-    needs: [ version, draft-release, package-php ]
+    needs: [ version, draft-release, package-php, publish-pypi ]
     runs-on: ubuntu-latest
     permissions:
       contents: write

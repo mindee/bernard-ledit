@@ -1,7 +1,7 @@
 # Copy of mindee/client-lib-actions' create-release.yml with fixes not yet upstream: it ignores
 # non-version tags (pdfium-static-*, musl-toolchains-*), handles a first release, marks alpha/beta/rc
 # releases as pre-releases, and escapes the release notes as JSON. It also creates the release as a
-# draft, which main-dev.yml publishes once the PIE archives are uploaded: keep that when switching
+# draft, which main.yml publishes once the PIE archives are uploaded: keep that when switching
 # back to the shared workflow.
 name: Create Draft Release
 
