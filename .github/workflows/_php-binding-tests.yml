@@ -152,11 +152,13 @@ jobs:
             -e PDFIUM_STATIC_LIB_PATH=/w/.pdfium-static \
             -e RUSTFLAGS="-C target-feature=-crt-static" \
             "$IMAGE" sh -euc '
-              apk add --no-cache bash git curl unzip zip build-base cmake nasm clang-dev linux-headers just rustup libstdc++ libheif-dev python3
+              apk add --no-cache bash git curl unzip zip build-base cmake nasm clang-dev linux-headers just rustup libstdc++ libheif-dev oniguruma-dev python3
               if apk search -e libheif-libde265 | grep -q .; then
                 apk add --no-cache libheif-libde265
               fi
               pkg-config --atleast-version=1.17 libheif
+              docker-php-ext-install mbstring
+              git config --global --add safe.directory /w
               rustup-init -y --default-toolchain none --profile minimal
               . "$HOME/.cargo/env"
               curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
