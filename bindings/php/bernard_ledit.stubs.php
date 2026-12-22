@@ -1,5 +1,5 @@
 <?php
-// bernard-ledit v0.1.0
+// bernard-ledit v0.2.0-alpha1
 
 // Stubs for bernard_ledit
 

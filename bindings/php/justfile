@@ -29,10 +29,15 @@ format-check:
 stubs: build
     bash tools/stubs/generate.sh "$(realpath {{ext_debug}})" "$PWD/bernard_ledit.stubs.php"
 
-# Regenerates the stub file and fails if it differs from the committed one.
-stubs-check: stubs
+# Checks that the tracked stub file matches freshly generated output.
+stubs-check: build
+    #!/usr/bin/env bash
+    set -euo pipefail
     git ls-files --error-unmatch bernard_ledit.stubs.php > /dev/null
-    git diff --exit-code -- bernard_ledit.stubs.php
+    generated="$(mktemp)"
+    trap 'rm -f -- "$generated"' EXIT
+    bash tools/stubs/generate.sh "$(realpath {{ext_debug}})" "$generated"
+    diff -u bernard_ledit.stubs.php "$generated"
 
 # Runs PHPStan against the generated stubs, if Composer installed it.
 phpstan: stubs

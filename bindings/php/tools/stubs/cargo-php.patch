@@ -10,7 +10,7 @@
 +ext-php-rs-introspection = { path = "../ext-php-rs-introspection-0.2.1" }
 --- a/src/main.rs
 +++ b/src/main.rs
-@@ -28,6 +28,11 @@
+@@ -28,6 +28,14 @@
  #[cfg(not(windows))]
  include!("../allowed_bindings.rs");
 
@@ -18,6 +18,9 @@
 +// `zend_string_init` wrapper references `_femalloc` even though it never calls it.
 +#[cfg(not(windows))]
 +cargo_php::stub_symbols!(_femalloc, _fecalloc, _ferealloc, _ferealloc2, _safe_femalloc, _safe_ferealloc);
++
++#[cfg(not(windows))]
++cargo_php::stub_symbols!(zend_add_attribute, zend_hash_internal_pointer_end_ex);
 +
  // Real implementations for PHP allocator functions used during stub generation.
  // These use the system allocator since PHP's memory manager isn't available.
