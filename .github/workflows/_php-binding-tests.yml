@@ -31,7 +31,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest ]
-        php: ${{ fromJSON(inputs['php-versions'] != '' && inputs['php-versions'] || (inputs.php_version != 'All' && format('[{0}]', toJSON(inputs.php_version)) || vars.PHP_VERSIONS)) }}
+        php: ${{ fromJSON(inputs['php-versions'] != '' && inputs['php-versions'] || (inputs.php_version != 'All' && format('[{0}]', toJSON(inputs.php_version)) || vars.PHP_TEST_VERSIONS)) }}
 
     steps:
       - uses: actions/checkout@v6
@@ -129,7 +129,7 @@ jobs:
         platform:
           - { runner: ubuntu-latest, pdfium_target: linux-x64-musl }
           - { runner: ubuntu-24.04-arm, pdfium_target: linux-arm64-musl }
-        php: ${{ fromJSON(inputs['php-versions'] != '' && inputs['php-versions'] || (inputs.php_version != 'All' && format('[{0}]', toJSON(inputs.php_version)) || vars.PHP_VERSIONS)) }}
+        php: ${{ fromJSON(inputs['php-versions'] != '' && inputs['php-versions'] || (inputs.php_version != 'All' && format('[{0}]', toJSON(inputs.php_version)) || vars.PHP_TEST_VERSIONS)) }}
     steps:
       - uses: actions/checkout@v6
         with:
