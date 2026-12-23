@@ -15,12 +15,8 @@ jobs:
   pre-commit:
     uses: ./.github/workflows/_pre-commit.yml
 
-  core-tests:
-    uses: ./.github/workflows/_core-tests.yml
-    needs: pre-commit
-
-  python-binding-tests:
-    uses: ./.github/workflows/_python-binding-tests.yml
+  core-python-tests:
+    uses: ./.github/workflows/_core-python-tests.yml
     needs: pre-commit
     with:
       python_versions: ${{ vars.PYTHON_TEST_VERSIONS }}

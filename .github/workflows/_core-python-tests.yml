@@ -1,0 +1,112 @@
+name: Core and Python binding tests
+
+on:
+  workflow_call:
+    inputs:
+      python_versions:
+        required: true
+        type: string
+        description: "A JSON-formatted string array of Python versions to test"
+
+  workflow_dispatch:
+    inputs:
+      python_versions:
+        description: "A JSON-formatted array of Python versions to test"
+        type: string
+        required: true
+permissions:
+  contents: read
+
+jobs:
+  core-python-tests:
+    name: Test core and Python binding (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    env:
+      CARGO_INCREMENTAL: 0
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest ]
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - uses: ./.github/actions/setup-libheif
+
+      - uses: ./.github/actions/setup-pdfium
+
+      - uses: extractions/setup-just@v4
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@1.99.0
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: core-python-${{ matrix.os }}
+
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest
+
+      - name: Run core tests
+        id: core-tests
+        run: just core test
+
+      - name: Run core tests (release)
+        run: just core test-release
+
+      - name: Set up sccache
+        id: sccache
+        if: ${{ !cancelled() && steps.core-tests.outcome != 'skipped' }}
+        uses: mozilla-actions/sccache-action@v0.0.9
+
+      - name: Set up uv
+        id: uv
+        if: ${{ !cancelled() && steps.sccache.outcome == 'success' }}
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: bindings/python/pyproject.toml
+
+      - name: Run Python binding tests
+        if: ${{ !cancelled() && steps.uv.outcome == 'success' }}
+        shell: bash
+        env:
+          PYTHON_VERSIONS: ${{ inputs.python_versions }}
+          SCCACHE_GHA_ENABLED: "true"
+          RUSTC_WRAPPER: sccache
+        run: |
+          set -euo pipefail
+          jq -er '.[]' <<< "$PYTHON_VERSIONS" > "$RUNNER_TEMP/python-versions"
+
+          base_path="$PATH"
+          index=0
+          status=0
+          while IFS= read -r version; do
+            echo "::group::Python $version"
+            if [ "$RUNNER_OS" = "Windows" ]; then
+              venv="$(cygpath -u "$RUNNER_TEMP")/python-test-$index"
+              VIRTUAL_ENV="$(cygpath -w "$venv")"
+              venv_bin="$venv/Scripts"
+            else
+              VIRTUAL_ENV="$RUNNER_TEMP/python-test-$index"
+              venv_bin="$VIRTUAL_ENV/bin"
+            fi
+            export VIRTUAL_ENV
+            export PATH="$venv_bin:$base_path"
+            if uv venv --managed-python --python "$version" "$VIRTUAL_ENV" &&
+              uv pip install --python "$VIRTUAL_ENV" "maturin>=1.0,<2.0" &&
+              just python test; then
+              echo "Python $version passed"
+            else
+              echo "::error::Python $version failed"
+              status=1
+            fi
+            echo "::endgroup::"
+            index=$((index + 1))
+          done < "$RUNNER_TEMP/python-versions"
+          exit "$status"
