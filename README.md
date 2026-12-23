@@ -81,6 +81,8 @@ HEIC support is decode-only; HEIC encoding is unsupported. See
 The Python binding is the reference for the other bindings, which follow its API and documentation
 structure while using conventions appropriate to their language.
 
+Support for macOS on Intel is suspended. CI and release builds target Apple Silicon only.
+
 | Language | Crate / Package        | Status                                             |
 | -------- | ---------------------- | -------------------------------------------------- |
 | [Python](bindings/python/README.md) | `bernard-ledit` (PyPI) | ✅ Active |
@@ -126,7 +128,6 @@ each with a `.sha256` checksum, to the `pdfium-static-<release>` GitHub release 
 | `linux-x64-musl`    | Alpine x86_64                              |
 | `linux-arm64-musl`  | Alpine arm64                               |
 | `mac-arm64`         | macOS, Apple Silicon                       |
-| `mac-x64`           | macOS, Intel                               |
 | `win-x64-v142`      | Windows x86_64, MSVC 14.29 (PHP 8.2 – 8.3) |
 | `win-x64-v143`      | Windows x86_64, MSVC 14.44 (PHP 8.4 – 8.6) |
 | `win-arm64-v143`    | Windows arm64, MSVC 14.44                  |

@@ -4,6 +4,8 @@ The Python binding exposes Bernard l'Édit's PDF and image APIs through a PyO3 e
 
 ## Installation
 
+Support for macOS on Intel is suspended. macOS wheels are built for Apple Silicon only.
+
 ```bash
 pip install bernard-ledit
 ```

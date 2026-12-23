@@ -24,8 +24,6 @@ jobs:
             platform: linux
           - os: macos-latest
             platform: macos
-          - os: macos-15-intel
-            platform: macos
           - os: windows-latest
             platform: windows
     env:

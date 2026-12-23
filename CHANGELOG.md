@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Breaking changes
+* Suspend support for macOS on Intel. CI and release builds target Apple Silicon only.
+
 ## v0.2.0-alpha1 - 2026-12-22
 
 ### Changes
