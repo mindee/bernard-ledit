@@ -22,7 +22,6 @@ runs:
             Linux/X64) target=linux-x64-glibc ;;
             Linux/ARM64) target=linux-arm64-glibc ;;
             macOS/ARM64) target=mac-arm64 ;;
-            macOS/X64) target=mac-x64 ;;
             Windows/X64) target=win-x64-v143 ;;
             Windows/ARM64) target=win-arm64-v143 ;;
             *) echo "Unsupported PDFium runner: $RUNNER_OS/$RUNNER_ARCH" >&2; exit 1 ;;
