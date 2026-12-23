@@ -7,7 +7,7 @@ The PHP binding exposes Bernard l'Édit's PDF and image APIs through an
 Its API is documented in the [IDE / PHPStan stubs](bernard_ledit.stubs.php), regenerated with
 `just php stubs`.
 
-**Supported:** PHP 8.2 – 8.6, ZTS and NTS, on Linux (x86_64 and arm64, glibc and musl), macOS
+**Supported:** PHP 8.2 – 8.6, NTS only, on Linux (x86_64 and arm64, glibc and musl), macOS
 (arm64) and Windows (x86_64). Support for macOS on Intel is suspended. Released extensions link
 PDFium statically, so no PDFium installation is needed. The Linux glibc builds require glibc 2.35
 or newer. HEIC decoding requires system libheif and either its libde265 or FFmpeg HEVC decoder
