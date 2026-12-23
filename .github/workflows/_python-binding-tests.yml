@@ -3,18 +3,17 @@ name: Python binding tests
 on:
   workflow_call:
     inputs:
-      python-versions:
+      python_versions:
         required: true
         type: string
         description: "A JSON-formatted string array of Python versions to test"
 
   workflow_dispatch:
     inputs:
-      python_version:
-        description: "Enter a Python version to test, or All"
+      python_versions:
+        description: "A JSON-formatted array of Python versions to test"
         type: string
         required: true
-        default: "All"
 permissions:
   contents: read
 
@@ -31,7 +30,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ ubuntu-latest, macos-latest, windows-latest ]
-        python: ${{ fromJSON(github.event_name == 'workflow_dispatch' && (inputs.python_version != 'All' && format('[{0}]', toJSON(inputs.python_version)) || vars.PYTHON_TEST_VERSIONS) || inputs['python-versions']) }}
+        python: ${{ fromJSON(inputs.python_versions) }}
 
     steps:
       - uses: actions/checkout@v6

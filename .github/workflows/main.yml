@@ -28,13 +28,13 @@ jobs:
     uses: ./.github/workflows/_python-binding-tests.yml
     needs: pre-commit
     with:
-      python-versions: ${{ vars.PYTHON_TEST_VERSIONS }}
+      python_versions: ${{ vars.PYTHON_TEST_VERSIONS }}
 
   php-binding-tests:
     uses: ./.github/workflows/_php-binding-tests.yml
     needs: pre-commit
     with:
-      php-versions: ${{ vars.PHP_TEST_VERSIONS }}
+      php_versions: ${{ vars.PHP_TEST_VERSIONS }}
 
   # The tag a version commit (":bookmark: Version X.Y.Z") gets: v + the workspace version in
   # Cargo.toml, which the commit message must name. Empty for any other commit.

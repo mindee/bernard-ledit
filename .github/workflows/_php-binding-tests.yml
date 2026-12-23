@@ -3,18 +3,17 @@ name: PHP binding tests
 on:
   workflow_call:
     inputs:
-      php-versions:
+      php_versions:
         required: true
         type: string
         description: "A JSON-formatted string array of PHP versions to test"
 
   workflow_dispatch:
     inputs:
-      php_version:
-        description: "Enter a PHP version to test, or All"
+      php_versions:
+        description: "A JSON-formatted array of PHP versions to test"
         type: string
         required: true
-        default: "All"
 
 permissions:
   contents: read
@@ -31,7 +30,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest ]
-        php: ${{ fromJSON(inputs['php-versions'] != '' && inputs['php-versions'] || (inputs.php_version != 'All' && format('[{0}]', toJSON(inputs.php_version)) || vars.PHP_TEST_VERSIONS)) }}
+        php: ${{ fromJSON(inputs.php_versions) }}
 
     steps:
       - uses: actions/checkout@v6
@@ -129,7 +128,7 @@ jobs:
         platform:
           - { runner: ubuntu-latest, pdfium_target: linux-x64-musl }
           - { runner: ubuntu-24.04-arm, pdfium_target: linux-arm64-musl }
-        php: ${{ fromJSON(inputs['php-versions'] != '' && inputs['php-versions'] || (inputs.php_version != 'All' && format('[{0}]', toJSON(inputs.php_version)) || vars.PHP_TEST_VERSIONS)) }}
+        php: ${{ fromJSON(inputs.php_versions) }}
     steps:
       - uses: actions/checkout@v6
         with:
