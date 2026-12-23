@@ -36,13 +36,6 @@ jobs:
     with:
       php-versions: ${{ vars.PHP_VERSIONS }}
 
-  java-binding-tests:
-    uses: ./.github/workflows/_java-binding-tests.yml
-    needs: pre-commit
-    with:
-      java-versions: ${{ vars.JAVA_VERSIONS }}
-
-
   # The tag a version commit (":bookmark: Version X.Y.Z") gets: v + the workspace version in
   # Cargo.toml, which the commit message must name. Empty for any other commit.
   version:
@@ -79,7 +72,6 @@ jobs:
       - core-tests
       - python-binding-tests
       - php-binding-tests
-      - java-binding-tests
       - version
     permissions:
       contents: write

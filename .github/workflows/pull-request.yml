@@ -30,10 +30,3 @@ jobs:
     needs: pre-commit
     with:
       php-versions: ${{ vars.PHP_VERSIONS }}
-
-  # TODO: uncomment when Java is implemented
-  # java-binding-tests:
-  #   uses: ./.github/workflows/_java-binding-tests.yml
-  #   needs: pre-commit
-  #   with:
-  #     java-versions: '["11"]'
