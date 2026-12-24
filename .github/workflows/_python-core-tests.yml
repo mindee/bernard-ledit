@@ -2,27 +2,18 @@ name: Core and Python binding tests
 
 on:
   workflow_call:
-    inputs:
-      python_versions:
-        required: true
-        type: string
-        description: "A JSON-formatted string array of Python versions to test"
-
   workflow_dispatch:
-    inputs:
-      python_versions:
-        description: "A JSON-formatted array of Python versions to test"
-        type: string
-        required: true
+
 permissions:
   contents: read
 
 jobs:
-  core-python-tests:
+  python-core-tests:
     name: Test core and Python binding (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     env:
       CARGO_INCREMENTAL: 0
+      RUSTUP_TOOLCHAIN: ${{ matrix.os == 'windows-latest' && 'nightly' || '1.99.0' }}
 
     strategy:
       fail-fast: false
@@ -39,13 +30,19 @@ jobs:
       - uses: ./.github/actions/setup-pdfium
 
       - uses: extractions/setup-just@v4
+
       - name: Set up Rust toolchain
+        if: runner.os != 'Windows'
         uses: dtolnay/rust-toolchain@1.99.0
+
+      - name: Setup Rust
+        if: runner.os == 'Windows'
+        uses: dtolnay/rust-toolchain@nightly
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
         with:
-          key: core-python-${{ matrix.os }}
+          key: python-core-tests-${{ matrix.os }}
 
       - name: Install cargo-nextest
         uses: taiki-e/install-action@v2
@@ -76,12 +73,11 @@ jobs:
         if: ${{ !cancelled() && steps.uv.outcome == 'success' }}
         shell: bash
         env:
-          PYTHON_VERSIONS: ${{ inputs.python_versions }}
           SCCACHE_GHA_ENABLED: "true"
           RUSTC_WRAPPER: sccache
         run: |
           set -euo pipefail
-          jq -er '.[]' <<< "$PYTHON_VERSIONS" > "$RUNNER_TEMP/python-versions"
+          printf '%s\n' 3.10 3.14 > "$RUNNER_TEMP/python-versions"
 
           base_path="$PATH"
           index=0

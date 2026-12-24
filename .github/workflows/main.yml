@@ -20,17 +20,13 @@ jobs:
   pre-commit:
     uses: ./.github/workflows/_pre-commit.yml
 
-  core-python-tests:
-    uses: ./.github/workflows/_core-python-tests.yml
+  python-core-tests:
+    uses: ./.github/workflows/_python-core-tests.yml
     needs: pre-commit
-    with:
-      python_versions: ${{ vars.PYTHON_TEST_VERSIONS }}
 
   php-binding-tests:
     uses: ./.github/workflows/_php-binding-tests.yml
     needs: pre-commit
-    with:
-      php_versions: ${{ vars.PHP_TEST_VERSIONS }}
 
   # The tag a version commit (":bookmark: Version X.Y.Z") gets: v + the workspace version in
   # Cargo.toml, which the commit message must name. Empty for any other commit.
@@ -65,7 +61,7 @@ jobs:
     uses: mindee/client-lib-actions/.github/workflows/tag-version.yml@main
     needs:
       - pre-commit
-      - core-python-tests
+      - python-core-tests
       - php-binding-tests
       - version
     permissions:

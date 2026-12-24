@@ -36,10 +36,12 @@ the MSVC toolset your PHP was built with: 14.29 (v142) for PHP 8.2 – 8.3, 14.4
 8.4 – 8.5, and 14.52 (v145) for 8.6. Use the `win-x64-v142` library for PHP 8.2 – 8.3 and
 the `win-x64-v143` library for PHP 8.4 – 8.6.
 
-The GitHub Actions variable `PHP_TEST_VERSIONS` sets the oldest and newest PHP versions to test
-on all platforms. `PHP_VERSIONS` sets all PHP versions for release packages. Set each variable to
-a JSON array of strings and update both when the supported versions change. When you add a PHP
-version, also set its Windows toolchain in
+The PHP versions that CI tests are hardcoded in
+[_php-binding-tests.yml](../../.github/workflows/_php-binding-tests.yml) as 8.2 and 8.6. The GitHub Actions
+variable `PHP_VERSIONS` sets all PHP versions for release packages, as a JSON array of strings.
+When you change the tested versions, update the calls to
+[php-build-and-test](../../.github/actions/php-build-and-test/action.yml) in `_php-binding-tests.yml`. When you add a
+PHP version, also set its Windows toolchain in
 [php-windows-toolchain](../../.github/actions/php-windows-toolchain/action.yml).
 
 Document and image inputs are encoded bytes in PHP strings. The calling application handles
