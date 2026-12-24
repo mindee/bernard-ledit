@@ -76,10 +76,10 @@ jobs:
     permissions:
       contents: write
 
-  # Register main.yml (the caller) as the TestPyPI and PyPI Trusted Publisher.
+  # Register main.yml (the caller) as the TestPyPI Trusted Publisher.
   publish-pypi:
     if: needs.tag.result == 'success'
-    name: Publish Python distributions to PyPI
+    name: Publish Python distributions to TestPyPI
     uses: ./.github/workflows/_publish-pypi.yml
     needs: tag
     permissions:
