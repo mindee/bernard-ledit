@@ -1,6 +1,7 @@
 name: Main
 
 on:
+  pull_request:
   push:
     branches:
       - main
@@ -15,6 +16,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   pre-commit:
@@ -30,7 +32,9 @@ jobs:
 
   # The tag a version commit (":bookmark: Version X.Y.Z") gets: v + the workspace version in
   # Cargo.toml, which the commit message must name. Empty for any other commit.
+  # Other refs only run the tests above.
   version:
+    if: github.ref == 'refs/heads/main'
     name: Read the release version
     runs-on: ubuntu-latest
     outputs:
@@ -86,13 +90,13 @@ jobs:
 
   package-php:
     uses: ./.github/workflows/_php-package-pie.yml
-    needs: [ version, draft-release ]
+    needs: [version, draft-release]
     with:
       release-tag: ${{ needs.version.outputs.tag }}
 
   publish-release:
     name: Upload the PIE archives and publish the release
-    needs: [ version, draft-release, package-php, publish-pypi ]
+    needs: [version, draft-release, package-php, publish-pypi]
     runs-on: ubuntu-latest
     permissions:
       contents: write
