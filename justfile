@@ -15,6 +15,9 @@ clean:
     @just java clean
     @just python clean
     @just php clean
+    # The `-p` cleans above keep compiled dependencies.
+    # This removes the whole target directory.
+    cargo clean
 
 format:
     just core format
