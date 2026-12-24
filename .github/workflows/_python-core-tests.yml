@@ -69,40 +69,15 @@ jobs:
           enable-cache: true
           cache-dependency-glob: bindings/python/pyproject.toml
 
-      - name: Run Python binding tests
+      # A Python version runs even if the previous version failed.
+      - name: Build and test Python 3.10
         if: ${{ !cancelled() && steps.uv.outcome == 'success' }}
-        shell: bash
-        env:
-          SCCACHE_GHA_ENABLED: "true"
-          RUSTC_WRAPPER: sccache
-        run: |
-          set -euo pipefail
-          printf '%s\n' 3.10 3.14 > "$RUNNER_TEMP/python-versions"
+        uses: ./.github/actions/python-build-and-test
+        with:
+          python-version: "3.10"
 
-          base_path="$PATH"
-          index=0
-          status=0
-          while IFS= read -r version; do
-            echo "::group::Python $version"
-            if [ "$RUNNER_OS" = "Windows" ]; then
-              venv="$(cygpath -u "$RUNNER_TEMP")/python-test-$index"
-              VIRTUAL_ENV="$(cygpath -w "$venv")"
-              venv_bin="$venv/Scripts"
-            else
-              VIRTUAL_ENV="$RUNNER_TEMP/python-test-$index"
-              venv_bin="$VIRTUAL_ENV/bin"
-            fi
-            export VIRTUAL_ENV
-            export PATH="$venv_bin:$base_path"
-            if uv venv --managed-python --python "$version" "$VIRTUAL_ENV" &&
-              uv pip install --python "$VIRTUAL_ENV" "maturin>=1.0,<2.0" &&
-              just python test; then
-              echo "Python $version passed"
-            else
-              echo "::error::Python $version failed"
-              status=1
-            fi
-            echo "::endgroup::"
-            index=$((index + 1))
-          done < "$RUNNER_TEMP/python-versions"
-          exit "$status"
+      - name: Build and test Python 3.15
+        if: ${{ !cancelled() && steps.uv.outcome == 'success' }}
+        uses: ./.github/actions/python-build-and-test
+        with:
+          python-version: "3.15"

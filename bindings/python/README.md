@@ -148,7 +148,13 @@ fixed = fix_pdf(raw_bytes, maximum_offset=500)
 Python 3.10+ and an active virtualenv are required, in addition to the
 [shared development prerequisites](../../README.md#prerequisites).
 Download the static PDFium archive for your platform as described in
-[PDFium builds and targets](../../README.md#pdfium-builds). From the repository root:
+[PDFium builds and targets](../../README.md#pdfium-builds).
+
+CI tests Python 3.10 and 3.15, with one step for each version in
+[_python-core-tests.yml](../../.github/workflows/_python-core-tests.yml). The steps use
+[python-build-and-test](../../.github/actions/python-build-and-test/action.yml).
+
+From the repository root:
 
 ```bash
 python3 -m venv .venv
