@@ -2,7 +2,17 @@ name: PHP binding tests
 
 on:
   workflow_call:
+    inputs:
+      all-versions:
+        description: Test all PHP versions and upload the PIE archives
+        type: boolean
+        default: false
   workflow_dispatch:
+    inputs:
+      all-versions:
+        description: Test all PHP versions and upload the PIE archives
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -56,12 +66,35 @@ jobs:
         with:
           php-version: "8.2"
           http-test: "true"
+          package: ${{ inputs.all-versions }}
+
+      - name: Build and test PHP 8.3
+        if: ${{ !cancelled() && inputs.all-versions }}
+        uses: ./.github/actions/php-build-and-test
+        with:
+          php-version: "8.3"
+          package: ${{ inputs.all-versions }}
+
+      - name: Build and test PHP 8.4
+        if: ${{ !cancelled() && inputs.all-versions }}
+        uses: ./.github/actions/php-build-and-test
+        with:
+          php-version: "8.4"
+          package: ${{ inputs.all-versions }}
+
+      - name: Build and test PHP 8.5
+        if: ${{ !cancelled() && inputs.all-versions }}
+        uses: ./.github/actions/php-build-and-test
+        with:
+          php-version: "8.5"
+          package: ${{ inputs.all-versions }}
 
       - name: Build and test PHP 8.6
         if: ${{ !cancelled() }}
         uses: ./.github/actions/php-build-and-test
         with:
           php-version: "8.6"
+          package: ${{ inputs.all-versions }}
 
       # musl builds run in Alpine containers on the Linux runners, one per PHP version.
       - name: Download static PDFium (musl)
@@ -73,8 +106,12 @@ jobs:
 
       # Use docker run because JavaScript actions cannot run in Alpine on ARM64.
       - name: Build and test in Alpine (musl)
+        id: musl
         if: ${{ !cancelled() && runner.os == 'Linux' }}
         shell: bash
+        env:
+          PACKAGE: ${{ inputs.all-versions }}
+          PHP_VERSIONS: ${{ inputs.all-versions && '8.2 8.3 8.4 8.5 8.6' || '8.2 8.6' }}
         run: |
           set -uo pipefail
           status=0
@@ -83,6 +120,7 @@ jobs:
             if docker run --rm -v "$PWD:/w" -w /w \
               -e PDFIUM_STATIC_LIB_PATH=/w/.pdfium-static \
               -e RUSTFLAGS="-C target-feature=-crt-static" \
+              -e PACKAGE \
               "php:$php-cli-alpine" sh -euc '
                 apk add --no-cache bash git curl unzip zip build-base cmake nasm clang-dev linux-headers just rustup libstdc++ libheif-dev oniguruma-dev python3
                 if apk search -e libheif-libde265 | grep -q .; then
@@ -103,6 +141,10 @@ jobs:
                   echo "The extension does not link system libheif dynamically" >&2
                   exit 1
                 fi
+                if [ "$PACKAGE" = true ]; then
+                  tag="v$(cargo pkgid -p bernard-ledit-php | sed "s/.*[#@]//")"
+                  bash bindings/php/tools/pie-package.sh target/release/libbernard_ledit_php.so "$tag" dist/musl "$PDFIUM_STATIC_LIB_PATH/licenses"
+                fi
               '; then
               echo "PHP $php (musl) passed"
             else
@@ -110,5 +152,15 @@ jobs:
               status=1
             fi
             echo "::endgroup::"
-          done < <(printf '%s\n' 8.2 8.6)
+          done < <(tr ' ' '\n' <<< "$PHP_VERSIONS")
           exit "$status"
+
+      # A version is packaged only after its tests pass.
+      - name: Upload musl PIE archives
+        if: ${{ !cancelled() && inputs.all-versions && steps.musl.outcome != 'skipped' && runner.os == 'Linux' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: pie-musl-${{ runner.arch }}
+          path: dist/musl/*.zip
+          if-no-files-found: error
+          overwrite: true

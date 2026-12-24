@@ -2,7 +2,17 @@ name: Core and Python binding tests
 
 on:
   workflow_call:
+    inputs:
+      all-versions:
+        description: Test all Python versions and upload the distributions
+        type: boolean
+        default: false
   workflow_dispatch:
+    inputs:
+      all-versions:
+        description: Test all Python versions and upload the distributions
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -13,12 +23,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       CARGO_INCREMENTAL: 0
-      RUSTUP_TOOLCHAIN: ${{ matrix.os == 'windows-latest' && 'nightly' || '1.99.0' }}
+      RUSTUP_TOOLCHAIN: '1.99.0'
 
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest ]
+        # The Linux wheels are tagged manylinux_2_39, so build them on Ubuntu 24.04 (glibc 2.39).
+        os: [ ubuntu-24.04, ubuntu-24.04-arm, macos-latest, windows-latest ]
 
     steps:
       - uses: actions/checkout@v6
@@ -32,12 +43,7 @@ jobs:
       - uses: extractions/setup-just@v4
 
       - name: Set up Rust toolchain
-        if: runner.os != 'Windows'
         uses: dtolnay/rust-toolchain@1.99.0
-
-      - name: Setup Rust
-        if: runner.os == 'Windows'
-        uses: dtolnay/rust-toolchain@nightly
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
@@ -69,15 +75,78 @@ jobs:
           enable-cache: true
           cache-dependency-glob: bindings/python/pyproject.toml
 
-      # A Python version runs even if the previous version failed.
-      - name: Build and test Python 3.10
+      # One abi3 wheel serves all Python versions. The tests use this wheel, and main.yml publishes it.
+      - name: Build Python wheel
+        id: wheel
         if: ${{ !cancelled() && steps.uv.outcome == 'success' }}
-        uses: ./.github/actions/python-build-and-test
+        shell: bash
+        working-directory: bindings/python
+        env:
+          SCCACHE_GHA_ENABLED: "true"
+          RUSTC_WRAPPER: sccache
+        run: |
+          args=(--release --out dist)
+          # zig and older manylinux tags cannot link the system libheif.
+          if [ "$RUNNER_OS" = "Linux" ]; then args+=(--compatibility manylinux_2_39); fi
+          uvx --from "maturin>=1.0,<2.0" maturin build "${args[@]}"
+
+      # A Python version runs even if the previous version failed.
+      - name: Test Python 3.10
+        if: ${{ !cancelled() && steps.wheel.outcome == 'success' }}
+        uses: ./.github/actions/python-test-wheel
         with:
           python-version: "3.10"
 
-      - name: Build and test Python 3.15
-        if: ${{ !cancelled() && steps.uv.outcome == 'success' }}
-        uses: ./.github/actions/python-build-and-test
+      - name: Test Python 3.11
+        if: ${{ !cancelled() && inputs.all-versions && steps.wheel.outcome == 'success' }}
+        uses: ./.github/actions/python-test-wheel
+        with:
+          python-version: "3.11"
+
+      - name: Test Python 3.12
+        if: ${{ !cancelled() && inputs.all-versions && steps.wheel.outcome == 'success' }}
+        uses: ./.github/actions/python-test-wheel
+        with:
+          python-version: "3.12"
+
+      - name: Test Python 3.13
+        if: ${{ !cancelled() && inputs.all-versions && steps.wheel.outcome == 'success' }}
+        uses: ./.github/actions/python-test-wheel
+        with:
+          python-version: "3.13"
+
+      - name: Test Python 3.14
+        if: ${{ !cancelled() && inputs.all-versions && steps.wheel.outcome == 'success' }}
+        uses: ./.github/actions/python-test-wheel
+        with:
+          python-version: "3.14"
+
+      - name: Test Python 3.15
+        if: ${{ !cancelled() && steps.wheel.outcome == 'success' }}
+        uses: ./.github/actions/python-test-wheel
         with:
           python-version: "3.15"
+
+      # success() is false if a previous step failed, so only tested wheels are uploaded.
+      - name: Upload Python wheel
+        if: ${{ success() && inputs.all-versions }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: distribution-wheel-${{ matrix.os }}
+          path: bindings/python/dist/*.whl
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Build source distribution
+        if: ${{ success() && inputs.all-versions && matrix.os == 'ubuntu-24.04' }}
+        working-directory: bindings/python
+        run: uvx --from "maturin>=1.0,<2.0" maturin sdist --out sdist
+
+      - name: Upload source distribution
+        if: ${{ success() && inputs.all-versions && matrix.os == 'ubuntu-24.04' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: distribution-sdist
+          path: bindings/python/sdist/*
+          if-no-files-found: error
+          overwrite: true

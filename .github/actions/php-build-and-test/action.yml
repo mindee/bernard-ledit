@@ -8,6 +8,10 @@ inputs:
     description: Also run the HTTP test server against the extension
     required: false
     default: "false"
+  package:
+    description: Package the tested release build for PIE and upload it
+    required: false
+    default: "false"
 runs:
   using: composite
   steps:
@@ -100,6 +104,33 @@ runs:
       run: just php test-static
 
     - name: Test extension over HTTP
+      id: http
       if: ${{ !cancelled() && inputs.http-test == 'true' && steps.release.outcome == 'success' }}
       shell: bash
       run: bash bindings/php/tools/test-server.sh
+
+    # Package now: the next build overwrites target/release.
+    - name: Package the tested extension
+      id: package
+      if: ${{ !cancelled() && inputs.package == 'true' && steps.release.outcome == 'success' && steps.http.outcome != 'failure' }}
+      shell: bash
+      env:
+        PHP_VERSION: ${{ inputs.php-version }}
+      run: |
+        case "$RUNNER_OS" in
+          Linux) extension=libbernard_ledit_php.so ;;
+          macOS) extension=libbernard_ledit_php.dylib ;;
+          Windows) extension=bernard_ledit_php.dll ;;
+        esac
+        tag="v$(cargo pkgid -p bernard-ledit-php | sed 's/.*[#@]//')"
+        bash bindings/php/tools/pie-package.sh "target/release/$extension" "$tag" "dist/php$PHP_VERSION" "$PDFIUM_STATIC_LIB_PATH/licenses"
+        echo "target=$(basename "$PDFIUM_STATIC_LIB_PATH")" >> "$GITHUB_OUTPUT"
+
+    - name: Upload PIE archive
+      if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: pie-${{ steps.package.outputs.target }}-php${{ inputs.php-version }}-nts
+        path: dist/php${{ inputs.php-version }}/*.zip
+        if-no-files-found: error
+        overwrite: true

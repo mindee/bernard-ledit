@@ -22,13 +22,18 @@ jobs:
   pre-commit:
     uses: ./.github/workflows/_pre-commit.yml
 
+  # On main, the tests cover all versions and upload the files that a release publishes.
   python-core-tests:
     uses: ./.github/workflows/_python-core-tests.yml
     needs: pre-commit
+    with:
+      all-versions: ${{ github.ref == 'refs/heads/main' }}
 
   php-binding-tests:
     uses: ./.github/workflows/_php-binding-tests.yml
     needs: pre-commit
+    with:
+      all-versions: ${{ github.ref == 'refs/heads/main' }}
 
   # The tag a version commit (":bookmark: Version X.Y.Z") gets: v + the workspace version in
   # Cargo.toml, which the commit message must name. Empty for any other commit.
@@ -88,15 +93,9 @@ jobs:
     permissions:
       contents: write
 
-  package-php:
-    uses: ./.github/workflows/_php-package-pie.yml
-    needs: [version, draft-release]
-    with:
-      release-tag: ${{ needs.version.outputs.tag }}
-
   publish-release:
     name: Upload the PIE archives and publish the release
-    needs: [version, draft-release, package-php, publish-pypi]
+    needs: [version, draft-release, publish-pypi]
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -36,11 +36,14 @@ the MSVC toolset your PHP was built with: 14.29 (v142) for PHP 8.2 – 8.3, 14.4
 8.4 – 8.5, and 14.52 (v145) for 8.6. Use the `win-x64-v142` library for PHP 8.2 – 8.3 and
 the `win-x64-v143` library for PHP 8.4 – 8.6.
 
-The PHP versions that CI tests are hardcoded in
-[_php-binding-tests.yml](../../.github/workflows/_php-binding-tests.yml) as 8.2 and 8.6. The GitHub Actions
-variable `PHP_VERSIONS` sets all PHP versions for release packages, as a JSON array of strings.
+CI tests PHP 8.2 and 8.6 on pull requests, and PHP 8.2 to 8.6 on `main`. The versions are hardcoded in
+[_php-binding-tests.yml](../../.github/workflows/_php-binding-tests.yml). On `main`, each tested release build is
+packaged for PIE, and a release publishes these archives. The GitHub Actions variable `PHP_VERSIONS` sets the PHP
+versions for [_php-package-pie.yml](../../.github/workflows/_php-package-pie.yml), which only packages a release that
+a person publishes, as a JSON array of strings.
 When you change the tested versions, update the calls to
-[php-build-and-test](../../.github/actions/php-build-and-test/action.yml) in `_php-binding-tests.yml`. When you add a
+[php-build-and-test](../../.github/actions/php-build-and-test/action.yml) and the musl version list in
+`_php-binding-tests.yml`. When you add a
 PHP version, also set its Windows toolchain in
 [php-windows-toolchain](../../.github/actions/php-windows-toolchain/action.yml).
 

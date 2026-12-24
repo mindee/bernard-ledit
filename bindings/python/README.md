@@ -150,9 +150,14 @@ Python 3.10+ and an active virtualenv are required, in addition to the
 Download the static PDFium archive for your platform as described in
 [PDFium builds and targets](../../README.md#pdfium-builds).
 
-CI tests Python 3.10 and 3.15, with one step for each version in
+CI builds one release wheel for each platform and tests the installed wheel. It tests Python 3.10 and 3.15 on pull
+requests, and Python 3.10 to 3.15 on `main`, with one step for each version in
 [_python-core-tests.yml](../../.github/workflows/_python-core-tests.yml). The steps use
-[python-build-and-test](../../.github/actions/python-build-and-test/action.yml).
+[python-test-wheel](../../.github/actions/python-test-wheel/action.yml). A release publishes the wheels that `main`
+tested.
+
+The Linux wheels are `manylinux_2_39` (x86_64 and arm64). They need glibc 2.39 or later, for example Ubuntu 24.04
+or Debian 13, and the [system libheif](../../README.md#native-libheif-prerequisites).
 
 From the repository root:
 
