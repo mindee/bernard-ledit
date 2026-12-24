@@ -94,6 +94,8 @@ jobs:
                 rustup-init -y --default-toolchain none --profile minimal
                 . "$HOME/.cargo/env"
                 curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+                # Cargo does not detect a PHP version change, so remove the previous build.
+                cargo clean -p ext-php-rs --release
                 just php test-static
                 deps="$(ldd target/release/libbernard_ledit_php.so 2>/dev/null || true)"
                 echo "$deps"

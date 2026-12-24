@@ -73,6 +73,14 @@ runs:
       run: |
         if (Test-Path "C:\Program Files\Git\usr\bin\link.exe") { Remove-Item "C:\Program Files\Git\usr\bin\link.exe" }
 
+    # Cargo does not detect a PHP version change, so remove the previous build.
+    - name: Clean PHP bindings
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: |
+        cargo clean -p ext-php-rs
+        cargo clean -p ext-php-rs --release
+
     - name: Build extension
       id: build
       if: ${{ !cancelled() && steps.setup.outcome == 'success' && steps.pdfium.outcome == 'success' && steps.toolchain.outcome != 'failure' && steps.msvc.outcome != 'failure' && steps.libheif.outcome != 'failure' }}
