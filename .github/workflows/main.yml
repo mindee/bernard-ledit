@@ -1,6 +1,7 @@
 name: Main
 
 on:
+  pull_request:
   push:
     branches:
       - main
@@ -15,37 +16,30 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   pre-commit:
     uses: ./.github/workflows/_pre-commit.yml
 
-  core-tests:
-    uses: ./.github/workflows/_core-tests.yml
-    needs: pre-commit
-
-  python-binding-tests:
-    uses: ./.github/workflows/_python-binding-tests.yml
+  # On main, the tests cover all versions and upload the files that a release publishes.
+  python-core-tests:
+    uses: ./.github/workflows/_python-core-tests.yml
     needs: pre-commit
     with:
-      python-versions: ${{ vars.PYTHON_VERSIONS }}
+      all-versions: ${{ github.ref == 'refs/heads/main' }}
 
   php-binding-tests:
     uses: ./.github/workflows/_php-binding-tests.yml
     needs: pre-commit
     with:
-      php-versions: ${{ vars.PHP_VERSIONS }}
-
-  java-binding-tests:
-    uses: ./.github/workflows/_java-binding-tests.yml
-    needs: pre-commit
-    with:
-      java-versions: ${{ vars.JAVA_VERSIONS }}
-
+      all-versions: ${{ github.ref == 'refs/heads/main' }}
 
   # The tag a version commit (":bookmark: Version X.Y.Z") gets: v + the workspace version in
   # Cargo.toml, which the commit message must name. Empty for any other commit.
+  # Other refs only run the tests above.
   version:
+    if: github.ref == 'refs/heads/main'
     name: Read the release version
     runs-on: ubuntu-latest
     outputs:
@@ -76,18 +70,16 @@ jobs:
     uses: mindee/client-lib-actions/.github/workflows/tag-version.yml@main
     needs:
       - pre-commit
-      - core-tests
-      - python-binding-tests
+      - python-core-tests
       - php-binding-tests
-      - java-binding-tests
       - version
     permissions:
       contents: write
 
-  # Register main.yml (the caller) as the TestPyPI and PyPI Trusted Publisher.
+  # Register main.yml (the caller) as the TestPyPI Trusted Publisher.
   publish-pypi:
     if: needs.tag.result == 'success'
-    name: Publish Python distributions to PyPI
+    name: Publish Python distributions to TestPyPI
     uses: ./.github/workflows/_publish-pypi.yml
     needs: tag
     permissions:
@@ -101,15 +93,9 @@ jobs:
     permissions:
       contents: write
 
-  package-php:
-    uses: ./.github/workflows/_php-package-pie.yml
-    needs: [ version, draft-release ]
-    with:
-      release-tag: ${{ needs.version.outputs.tag }}
-
   publish-release:
     name: Upload the PIE archives and publish the release
-    needs: [ version, draft-release, package-php, publish-pypi ]
+    needs: [version, draft-release, publish-pypi]
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -7,7 +7,7 @@ The PHP binding exposes Bernard l'Édit's PDF and image APIs through an
 Its API is documented in the [IDE / PHPStan stubs](bernard_ledit.stubs.php), regenerated with
 `just php stubs`.
 
-**Supported:** PHP 8.2 – 8.6, ZTS and NTS, on Linux (x86_64 and arm64, glibc and musl), macOS
+**Supported:** PHP 8.2 – 8.6, NTS only, on Linux (x86_64 and arm64, glibc and musl), macOS
 (arm64) and Windows (x86_64). Support for macOS on Intel is suspended. Released extensions link
 PDFium statically, so no PDFium installation is needed. The Linux glibc builds require glibc 2.35
 or newer. HEIC decoding requires system libheif and either its libde265 or FFmpeg HEVC decoder
@@ -36,9 +36,15 @@ the MSVC toolset your PHP was built with: 14.29 (v142) for PHP 8.2 – 8.3, 14.4
 8.4 – 8.5, and 14.52 (v145) for 8.6. Use the `win-x64-v142` library for PHP 8.2 – 8.3 and
 the `win-x64-v143` library for PHP 8.4 – 8.6.
 
-The GitHub Actions variable `PHP_VERSIONS` sets the full PHP test and package matrices as a
-JSON array of strings. Add `"8.6"` to this variable before you run the PHP 8.6 test and package
-matrices. When you add a PHP version, also set its Windows toolchain in
+CI tests PHP 8.2 and 8.6 on pull requests, and PHP 8.2 to 8.6 on `main`. The versions are hardcoded in
+[_php-binding-tests.yml](../../.github/workflows/_php-binding-tests.yml). On `main`, each tested release build is
+packaged for PIE, and a release publishes these archives. The GitHub Actions variable `PHP_VERSIONS` sets the PHP
+versions for [_php-package-pie.yml](../../.github/workflows/_php-package-pie.yml), which only packages a release that
+a person publishes, as a JSON array of strings.
+When you change the tested versions, update the calls to
+[php-build-and-test](../../.github/actions/php-build-and-test/action.yml) and the musl version list in
+`_php-binding-tests.yml`. When you add a
+PHP version, also set its Windows toolchain in
 [php-windows-toolchain](../../.github/actions/php-windows-toolchain/action.yml).
 
 Document and image inputs are encoded bytes in PHP strings. The calling application handles

@@ -1,0 +1,136 @@
+name: Build and test PHP binding
+description: Set up PHP, build the extension and run its tests for one PHP version
+inputs:
+  php-version:
+    description: PHP version to build and test
+    required: true
+  http-test:
+    description: Also run the HTTP test server against the extension
+    required: false
+    default: "false"
+  package:
+    description: Package the tested release build for PIE and upload it
+    required: false
+    default: "false"
+runs:
+  using: composite
+  steps:
+    # MSVC setup changes VCPKG_ROOT because it brings its own vcpkg tree;
+    # run it before setup-libheif so setup-libheif can select MSVC's installed vcpkg tree.
+    - name: Select Windows toolchain
+      id: toolchain
+      if: ${{ !cancelled() && runner.os == 'Windows' }}
+      uses: ./.github/actions/php-windows-toolchain
+      with:
+        php-version: ${{ inputs.php-version }}
+
+    - name: Pin MSVC toolset to match PHP build (Windows)
+      id: msvc
+      if: ${{ !cancelled() && runner.os == 'Windows' }}
+      uses: ilammy/msvc-dev-cmd@v1
+      with:
+        arch: x64
+        toolset: ${{ steps.toolchain.outputs.msvc }}
+
+    - name: Install libheif (Windows)
+      id: libheif
+      if: ${{ !cancelled() && runner.os == 'Windows' }}
+      uses: ./.github/actions/setup-libheif
+
+    - name: Set up static PDFium
+      id: pdfium
+      if: ${{ !cancelled() }}
+      uses: ./.github/actions/setup-pdfium
+      with:
+        target: ${{ runner.os == 'Windows' && steps.toolchain.outputs.pdfium-target || '' }}
+
+    - name: Set up PHP
+      id: setup
+      if: ${{ !cancelled() }}
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ inputs.php-version }}
+        tools: composer:v2
+      env:
+        phpts: nts
+
+    - name: Get Composer cache directory
+      id: composer-cache
+      if: ${{ !cancelled() }}
+      shell: bash
+      working-directory: bindings/php
+      run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Composer dependencies
+      if: ${{ !cancelled() }}
+      uses: actions/cache@v4
+      with:
+        path: ${{ steps.composer-cache.outputs.dir }}
+        key: composer-${{ runner.os }}-${{ runner.arch }}-php${{ inputs.php-version }}-nts-${{ hashFiles('bindings/php/composer.json') }}
+        restore-keys: |
+          composer-${{ runner.os }}-${{ runner.arch }}-php${{ inputs.php-version }}-nts-
+          composer-${{ runner.os }}-${{ runner.arch }}-
+
+    - name: Remove MSYS GNU link.exe (Windows)
+      if: ${{ !cancelled() && runner.os == 'Windows' }}
+      shell: pwsh
+      run: |
+        if (Test-Path "C:\Program Files\Git\usr\bin\link.exe") { Remove-Item "C:\Program Files\Git\usr\bin\link.exe" }
+
+    # Cargo does not detect a PHP version change, so remove the previous build.
+    - name: Clean PHP bindings
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: |
+        cargo clean -p ext-php-rs
+        cargo clean -p ext-php-rs --release
+
+    - name: Build extension
+      id: build
+      if: ${{ !cancelled() && steps.setup.outcome == 'success' && steps.pdfium.outcome == 'success' && steps.toolchain.outcome != 'failure' && steps.msvc.outcome != 'failure' && steps.libheif.outcome != 'failure' }}
+      shell: bash
+      run: just php build
+
+    - name: Unit test
+      id: unit
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      shell: bash
+      run: just php test
+
+    - name: Test release build
+      id: release
+      if: ${{ !cancelled() && steps.unit.outcome == 'success' }}
+      shell: bash
+      run: just php test-static
+
+    - name: Test extension over HTTP
+      id: http
+      if: ${{ !cancelled() && inputs.http-test == 'true' && steps.release.outcome == 'success' }}
+      shell: bash
+      run: bash bindings/php/tools/test-server.sh
+
+    # Package now: the next build overwrites target/release.
+    - name: Package the tested extension
+      id: package
+      if: ${{ !cancelled() && inputs.package == 'true' && steps.release.outcome == 'success' && steps.http.outcome != 'failure' }}
+      shell: bash
+      env:
+        PHP_VERSION: ${{ inputs.php-version }}
+      run: |
+        case "$RUNNER_OS" in
+          Linux) extension=libbernard_ledit_php.so ;;
+          macOS) extension=libbernard_ledit_php.dylib ;;
+          Windows) extension=bernard_ledit_php.dll ;;
+        esac
+        tag="v$(cargo pkgid -p bernard-ledit-php | sed 's/.*[#@]//')"
+        bash bindings/php/tools/pie-package.sh "target/release/$extension" "$tag" "dist/php$PHP_VERSION" "$PDFIUM_STATIC_LIB_PATH/licenses"
+        echo "target=$(basename "$PDFIUM_STATIC_LIB_PATH")" >> "$GITHUB_OUTPUT"
+
+    - name: Upload PIE archive
+      if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: pie-${{ steps.package.outputs.target }}-php${{ inputs.php-version }}-nts
+        path: dist/php${{ inputs.php-version }}/*.zip
+        if-no-files-found: error
+        overwrite: true

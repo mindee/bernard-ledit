@@ -1,0 +1,24 @@
+name: Test Python wheel
+description: Install the built wheel in a virtualenv and run its tests for one Python version
+inputs:
+  python-version:
+    description: Python version to test
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Test the installed wheel
+      shell: bash
+      env:
+        PYTHON_VERSION: ${{ inputs.python-version }}
+        BERNARD_LEDIT_TEST_DATA: ${{ github.workspace }}/tests/data
+      run: |
+        venv="$RUNNER_TEMP/python-test-$PYTHON_VERSION"
+        uv venv --managed-python --python "$PYTHON_VERSION" "$venv"
+        wheel=(bindings/python/dist/*.whl)
+        uv pip install --python "$venv" "${wheel[0]}[test]"
+        if [ "$RUNNER_OS" = "Windows" ]; then python="$venv/Scripts/python"; else python="$venv/bin/python"; fi
+        # Run outside the source folder so that Python imports the installed wheel.
+        cd "$RUNNER_TEMP"
+        tests="$("$python" -c 'import bernard_ledit, pathlib; print(pathlib.Path(bernard_ledit.__file__).parent / "tests")')"
+        "$python" -m pytest "$tests" -n auto -vvv
