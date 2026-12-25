@@ -38,9 +38,7 @@ the `win-x64-v143` library for PHP 8.4 – 8.6.
 
 CI tests PHP 8.2 and 8.6 on pull requests, and PHP 8.2 to 8.6 on `main`. The versions are hardcoded in
 [_php-binding-tests.yml](../../.github/workflows/_php-binding-tests.yml). On `main`, each tested release build is
-packaged for PIE, and a release publishes these archives. The GitHub Actions variable `PHP_VERSIONS` sets the PHP
-versions for [_php-package-pie.yml](../../.github/workflows/_php-package-pie.yml), which only packages a release that
-a person publishes, as a JSON array of strings.
+packaged for PIE. The [release job](../../.github/workflows/main.yml) uploads these archives before it publishes the release.
 When you change the tested versions, update the calls to
 [php-build-and-test](../../.github/actions/php-build-and-test/action.yml) and the musl version list in
 `_php-binding-tests.yml`. When you add a
