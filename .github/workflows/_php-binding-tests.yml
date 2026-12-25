@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest ]
+        os: [ ubuntu-latest, ubuntu-24.04-arm, windows-latest ]
 
     steps:
       - uses: actions/checkout@v6
@@ -162,5 +162,42 @@ jobs:
         with:
           name: pie-musl-${{ runner.arch }}
           path: dist/musl/*.zip
+          if-no-files-found: error
+          overwrite: true
+
+  macos-pie:
+    name: Build macOS arm64 PIE archives on Ubuntu
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup-clang
+      - uses: ./.github/actions/setup-macos-cross
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: php-macos-arm64
+      - uses: ./.github/actions/php-build-macos
+        with:
+          php-version: "8.2"
+      - uses: ./.github/actions/php-build-macos
+        if: inputs.all-versions
+        with:
+          php-version: "8.3"
+      - uses: ./.github/actions/php-build-macos
+        if: inputs.all-versions
+        with:
+          php-version: "8.4"
+      - uses: ./.github/actions/php-build-macos
+        if: inputs.all-versions
+        with:
+          php-version: "8.5"
+      - uses: ./.github/actions/php-build-macos
+        with:
+          php-version: "8.6"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pie-mac-arm64-${{ github.sha }}
+          path: dist/*.zip
           if-no-files-found: error
           overwrite: true

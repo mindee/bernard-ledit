@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  # The test jobs of the same run build, test and upload the distributions (distribution-*).
+  # The build jobs of this run upload the distributions (distribution-*).
   publish-testpypi:
     name: Upload distributions to TestPyPI
     runs-on: ubuntu-latest

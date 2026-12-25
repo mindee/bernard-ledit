@@ -51,7 +51,9 @@ phpstan: stubs
 
 test *ARGS: composer-deps build (php-with "debug" "vendor/bin/phpunit " + ARGS)
 
-test-static: composer-deps build-release (php-with "static" "vendor/bin/phpunit")
+test-static: build-release test-extension
+
+test-extension: composer-deps (php-with "static" "vendor/bin/phpunit")
 
 # Runs PHP with the debug build, e.g. `just php run tests/smoke.php`; see run-code for inline code.
 run *ARGS: build (php-with "debug" ARGS)
@@ -77,7 +79,7 @@ php-with MODE *ARGS:
     set -euo pipefail
     case "{{MODE}}" in
         debug) ext="{{ext_debug}}" ;;
-        static) ext="{{ext_release}}" ;;
+        static) ext="${BERNARD_LEDIT_PHP_EXTENSION:-{{ext_release}}}" ;;
         *)
             echo "unknown mode '{{MODE}}' (expected debug or static)" >&2
             exit 1

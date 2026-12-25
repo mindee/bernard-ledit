@@ -20,6 +20,7 @@ case "$OS" in
   *) echo "Unsupported platform for PHP server test" >&2; exit 1 ;;
 esac
 
+extension="${BERNARD_LEDIT_PHP_EXTENSION:-$extension}"
 if [ ! -f "$extension" ]; then
   echo "PHP extension not found: $extension. Run 'just php build' first." >&2
   exit 1

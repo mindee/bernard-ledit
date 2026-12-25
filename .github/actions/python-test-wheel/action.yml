@@ -1,8 +1,8 @@
 name: Test Python wheel
-description: Install the built wheel in a virtualenv and run its tests for one Python version
+description: Test the built wheel in a separate virtualenv for each Python version
 inputs:
-  python-version:
-    description: Python version to test
+  all-versions:
+    description: Test all supported versions or only the oldest and newest
     required: true
 runs:
   using: composite
@@ -10,15 +10,32 @@ runs:
     - name: Test the installed wheel
       shell: bash
       env:
-        PYTHON_VERSION: ${{ inputs.python-version }}
+        PYTHON_VERSIONS: ${{ inputs.all-versions == 'true' && '3.10 3.11 3.12 3.13 3.14 3.15' || '3.10 3.15' }}
         BERNARD_LEDIT_TEST_DATA: ${{ github.workspace }}/tests/data
       run: |
-        venv="$RUNNER_TEMP/python-test-$PYTHON_VERSION"
-        uv venv --managed-python --python "$PYTHON_VERSION" "$venv"
         wheel=(bindings/python/dist/*.whl)
-        uv pip install --python "$venv" "${wheel[0]}[test]"
-        if [ "$RUNNER_OS" = "Windows" ]; then python="$venv/Scripts/python"; else python="$venv/bin/python"; fi
-        # Run outside the source folder so that Python imports the installed wheel.
-        cd "$RUNNER_TEMP"
-        tests="$("$python" -c 'import bernard_ledit, pathlib; print(pathlib.Path(bernard_ledit.__file__).parent / "tests")')"
-        "$python" -m pytest "$tests" -n auto -vvv
+        # Run every version even if an earlier one fails.
+        set +e
+        status=0
+        for version in $PYTHON_VERSIONS; do
+          echo "::group::Python $version"
+          (
+            set -e
+            venv="$RUNNER_TEMP/python-test-$version"
+            uv venv --managed-python --python "$version" "$venv"
+            uv pip install --python "$venv" "${wheel[0]}[test]"
+            python="$venv/bin/python"
+            if [ "$RUNNER_OS" = Windows ]; then python="$venv/Scripts/python"; fi
+            # Run outside the source folder so that Python imports the installed wheel.
+            cd "$RUNNER_TEMP"
+            tests="$("$python" -c 'import bernard_ledit, pathlib; print(pathlib.Path(bernard_ledit.__file__).parent / "tests")')"
+            "$python" -m pytest "$tests" -n auto -vvv
+          )
+          result=$?
+          echo "::endgroup::"
+          if [ "$result" -ne 0 ]; then
+            echo "::error::Python $version failed"
+            status=1
+          fi
+        done
+        exit "$status"

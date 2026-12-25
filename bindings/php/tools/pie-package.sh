@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Create a PIE release archive for a built bernard_ledit PHP extension.
-# Get the PHP version, thread safety, architecture and OS from PHP.
+# Get the PHP version and thread safety from PHP.
+# For native builds, get the architecture and OS from PHP.
 # Get the Linux libc from ldd and the Windows compiler version from PHP.
 # Use these values to make the PIE asset name.
 #
-# Usage: pie-package.sh <extension> <tag> <output-dir> <pdfium-licenses>
+# Usage: pie-package.sh <extension> <tag> <output-dir> <pdfium-licenses> [--mac-arm64]
+# On Ubuntu, use --mac-arm64 to package a cross-compiled extension.
+# On macOS, use --check <extension> <tag> to check its name and version.
 #   extension        The built library: libbernard_ledit_php.so, libbernard_ledit_php.dylib
 #                    or bernard_ledit_php.dll.
 #   tag              The release tag. PIE uses this value in the asset name.
@@ -43,7 +46,7 @@ check_extension_name() {
 # Check that the extension version matches the release tag.
 check_extension_version() {
   local reported
-    reported="$(php -n -d display_errors=stderr -d "extension=$(native_path "$1")" -r "echo phpversion('$EXTENSION_NAME');")"
+  reported="$(php -n -d display_errors=stderr -d "extension=$(native_path "$1")" -r "echo phpversion('$EXTENSION_NAME');")"
   [ "$reported" = "${2#v}" ] || die "$1 reports version '$reported', but the tag $2 means '${2#v}'"
 }
 
@@ -88,7 +91,15 @@ create_zip() {
 }
 
 main() {
-  [ $# -eq 4 ] || die "usage: $0 <extension> <tag> <output-dir> <pdfium-licenses>"
+  if [ "${1:-}" = --check ]; then
+    [ $# -eq 3 ] || die "usage: $0 --check <extension> <tag>"
+    check_extension_name "$2"
+    check_extension_version "$2" "$3"
+    return
+  fi
+  if [ $# -ne 4 ] && ! { [ $# -eq 5 ] && [ "$5" = --mac-arm64 ]; }; then
+    die "usage: $0 <extension> <tag> <output-dir> <pdfium-licenses> [--mac-arm64]"
+  fi
   local extension="$1" tag="$2" output_dir="$3" pdfium_licenses="$4"
   local repo_root php_version thread_safety arch os base debug
 
@@ -98,14 +109,19 @@ main() {
   debug="$(php_eval 'var_export(PHP_DEBUG);')"
   [ "$debug" = 0 ] || [ "$debug" = false ] ||
     die "PHP_DEBUG is '$debug': PIE expects -debug assets for a debug build of PHP"
-  check_extension_name "$extension"
-  check_extension_version "$extension" "$tag"
-
   repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)"
   php_version="$(php_eval 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;')"
   thread_safety="$(php_eval 'echo PHP_ZTS ? "zts" : "nts";')"
-  arch="$(architecture)"
-  os="$(php_eval 'echo PHP_OS_FAMILY;')"
+  if [ "${5:-}" = --mac-arm64 ]; then
+    [ "$thread_safety" = nts ] || die "The macOS build requires NTS PHP"
+    arch=arm64
+    os=Darwin
+  else
+    check_extension_name "$extension"
+    check_extension_version "$extension" "$tag"
+    arch="$(architecture)"
+    os="$(php_eval 'echo PHP_OS_FAMILY;')"
+  fi
 
   staging="$(mktemp -d)"
   trap 'rm -rf "${staging:-}"' EXIT

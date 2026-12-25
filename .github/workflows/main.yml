@@ -22,7 +22,7 @@ jobs:
   pre-commit:
     uses: ./.github/workflows/_pre-commit.yml
 
-  # On main, the tests cover all versions and upload the files that a release publishes.
+  # The macOS builds run on Ubuntu. The optional macOS tests run in macos-tests.yml.
   python-core-tests:
     uses: ./.github/workflows/_python-core-tests.yml
     needs: pre-commit

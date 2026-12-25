@@ -1,0 +1,31 @@
+name: Test a macOS PIE archive
+description: Load the packaged extension and run the PHP tests
+inputs:
+  php-version:
+    description: PHP version for the extension
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ inputs.php-version }}
+        tools: composer:v2
+      env:
+        phpts: nts
+    - name: Test the packaged extension
+      shell: bash
+      env:
+        PHP_VERSION: ${{ inputs.php-version }}
+      run: |
+        archives=(dist/php_bernard_ledit-v*_php"$PHP_VERSION"-arm64-darwin-bsdlibc-nts.zip)
+        archive=${archives[0]}
+        tag=${archive#dist/php_bernard_ledit-}
+        tag=${tag%%_php*}
+        export BERNARD_LEDIT_PHP_EXTENSION="$RUNNER_TEMP/bernard_ledit-$PHP_VERSION.so"
+        unzip -p "$archive" bernard_ledit.so > "$BERNARD_LEDIT_PHP_EXTENSION"
+        bash bindings/php/tools/pie-package.sh --check "$BERNARD_LEDIT_PHP_EXTENSION" "$tag"
+        just php test-extension
+        if [ "$PHP_VERSION" = 8.2 ]; then
+          bash bindings/php/tools/test-server.sh
+        fi

@@ -28,7 +28,6 @@ jobs:
         platform:
           - { runner: ubuntu-latest,    pdfium_target: linux-x64-glibc,   extension: libbernard_ledit_php.so }
           - { runner: ubuntu-24.04-arm, pdfium_target: linux-arm64-glibc, extension: libbernard_ledit_php.so }
-          - { runner: macos-latest,     pdfium_target: mac-arm64,         extension: libbernard_ledit_php.dylib }
         php: ${{ fromJSON(vars.PHP_VERSIONS) }}
     steps:
       - uses: actions/checkout@v6
@@ -65,6 +64,31 @@ jobs:
         with:
           name: pie-${{ matrix.platform.pdfium_target }}-php${{ matrix.php }}-nts
           path: dist/
+          if-no-files-found: error
+
+  package-macos:
+    name: Package macOS arm64 (PHP ${{ matrix.php }} nts)
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ${{ fromJSON(vars.PHP_VERSIONS) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup-clang
+      - uses: ./.github/actions/setup-macos-cross
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: php-macos-arm64-${{ matrix.php }}
+      - uses: ./.github/actions/php-build-macos
+        with:
+          php-version: ${{ matrix.php }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pie-mac-arm64-php${{ matrix.php }}-nts
+          path: dist/*.zip
           if-no-files-found: error
 
   package-musl:
