@@ -29,7 +29,7 @@ jobs:
       fail-fast: false
       matrix:
         # The Linux wheels are tagged manylinux_2_39, so build them on Ubuntu 24.04 (glibc 2.39).
-        os: [ ubuntu-24.04, ubuntu-24.04-arm, macos-latest, windows-latest ]
+        os: [ ubuntu-24.04, ubuntu-24.04-arm, blacksmith-6vcpu-macos-latest, windows-latest ]
 
     steps:
       - uses: actions/checkout@v6
