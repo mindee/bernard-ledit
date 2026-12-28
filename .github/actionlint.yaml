@@ -1,0 +1,4 @@
+# Runner labels that actionlint does not know.
+self-hosted-runner:
+  labels:
+    - blacksmith-6vcpu-macos-latest
