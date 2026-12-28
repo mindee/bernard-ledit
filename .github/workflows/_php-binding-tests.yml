@@ -21,6 +21,7 @@ jobs:
   php-binding-tests:
     name: Test PHP binding (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    environment: ${{ matrix.os == 'blacksmith-6vcpu-macos-latest' && 'macos-approval' || '' }}
     env:
       CARGO_INCREMENTAL: 0
       RUSTUP_TOOLCHAIN: ${{ matrix.os == 'windows-latest' && 'nightly' || '1.99.0' }}
@@ -28,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest ]
+        os: [ ubuntu-latest, ubuntu-24.04-arm, blacksmith-6vcpu-macos-latest, windows-latest ]
 
     steps:
       - uses: actions/checkout@v6

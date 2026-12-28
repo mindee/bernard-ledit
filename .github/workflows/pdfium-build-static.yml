@@ -49,6 +49,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.targets != '[]'
     runs-on: ${{ matrix.runner }}
+    environment: ${{ matrix.os == 'mac' && 'macos-approval' || '' }}
     strategy:
       fail-fast: false
       # googlesource throttles parallel gclient syncs.
