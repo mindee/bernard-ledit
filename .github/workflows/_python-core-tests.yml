@@ -21,6 +21,7 @@ jobs:
   python-core-tests:
     name: Test core and Python binding (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    environment: ${{ matrix.os == 'blacksmith-6vcpu-macos-latest' && 'macos-approval' || '' }}
     env:
       CARGO_INCREMENTAL: 0
       RUSTUP_TOOLCHAIN: '1.99.0'

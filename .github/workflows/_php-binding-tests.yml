@@ -21,6 +21,7 @@ jobs:
   php-binding-tests:
     name: Test PHP binding (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    environment: ${{ matrix.os == 'blacksmith-6vcpu-macos-latest' && 'macos-approval' || '' }}
     env:
       CARGO_INCREMENTAL: 0
       RUSTUP_TOOLCHAIN: ${{ matrix.os == 'windows-latest' && 'nightly' || '1.99.0' }}
